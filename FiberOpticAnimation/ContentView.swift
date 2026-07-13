@@ -1,25 +1,24 @@
 import SwiftUI
-import Playgrounds
 
 @main struct MyApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
         }
+#if os(macOS)
+        .windowStyle(.hiddenTitleBar)
+#endif
     }
 }
 
 struct ContentView: View {
     var body: some View {
-        Text("Hello, world!")
-            .padding()
+        FiberOpticView()
+            .background(Color(red: 0.006, green: 0.014, blue: 0.036))
+            .ignoresSafeArea()
     }
 }
 
 #Preview {
     ContentView()
-}
-
-#Playground {
-    _ = 1 + 2
 }
