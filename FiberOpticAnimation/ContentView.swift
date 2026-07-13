@@ -20,5 +20,11 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    ZStack {
+        ContentView()
+        Text("Hello World!")
+            .font(.system(size: 75, weight: .bold, design: .rounded))
+            .foregroundStyle(Color.white)
+            .shadow(color: Color.black, radius: 10, x: 0, y: 0)
+    }
 }

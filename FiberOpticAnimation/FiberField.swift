@@ -1,10 +1,22 @@
 import simd
 
-// GPU-shared types (Uniforms / PassParams / StreakInstance) are defined once
-// in ShaderTypes.h and imported via BridgingHeader.h — edit them there.
-
-/// Xoroshiro128+ PRNG
-/// The gold standard for high-performance, non-cryptographic simulations.
+// --- PRNG Engine: Xoroshiro128+ ---
+// Implements the Xoroshiro128+ (XOR/rotate/shift/rotate) pseudo-random number
+// generator. This is the gold standard for high-performance, non-cryptographic
+// simulations, providing excellent statistical quality with minimal CPU cycles.
+//
+// Logic Flow:
+// 1. Seeding (SplitMix64): Safely expands a single 64-bit seed into a robust
+//    128-bit state. This guarantees the PRNG never initializes in an invalid
+//    all-zero state and prevents initial seed correlation.
+// 2. Scrambling: Computes the next pseudo-random value using a fast 64-bit
+//    addition of the current state vectors (the '+' in Xoroshiro128+).
+// 3. State Mutation: Advances the internal 128-bit state matrix using a highly
+//    optimized sequence of bitwise shifts, XORs, and rotations.
+//
+// Efficiency Note: Utilizes Swift's @inline(__always) attribute and unchecked
+// bitwise operators (&+, &<<, etc.) to eliminate bounds-checking and function-call
+// overhead, ensuring maximum throughput during heavy procedural generation loops.
 struct Xoroshiro128Plus: RandomNumberGenerator {
     private var s0: UInt64
     private var s1: UInt64
@@ -48,7 +60,29 @@ struct Xoroshiro128Plus: RandomNumberGenerator {
 }
 
 
-/// CPU-side simulation of the fiber field.
+// --- Simulation Engine: Fiber Field ---
+// CPU-side simulation managing the lifecycle, kinematics, and state of glowing
+// streaks traveling along continuous fiber paths. It tracks 96 individual fibers,
+// each capable of hosting up to 8 active streaks simultaneously.
+//
+// Logic Flow:
+// 1. Initialization & Pre-roll: Pre-allocates all memory instantly, then forces
+//    the simulation forward by 720 frames. This ensures the system begins in a
+//    visually mature, fully populated state rather than starting completely empty.
+// 2. Kinematic Update: Advances the position (`headT`) of all active streaks
+//    based on their parent fiber's speed and the elapsed delta time.
+// 3. Lifecycle Management (Ring Buffer): Reaps dead streaks that have moved beyond
+//    the visible bounds, and spawns new streaks at the tail end if there is enough
+//    gap distance and available capacity.
+// 4. GPU Instancing: Flattens the active, nested fiber/streak relationships into
+//    a single contiguous buffer of `StreakInstance` structs for the Metal vertex shader.
+//
+// Efficiency Note: This is built strictly using Data-Oriented Design (DOD).
+// Nested dynamic arrays are replaced with two flat `ContiguousArray`s (Trivial/POD types),
+// completely eliminating Swift's Copy-on-Write (CoW) overhead, ARC traffic, and
+// heap allocations in the hot loop. Streaks are managed using an O(1) ring buffer
+// per fiber, meaning "deleting" or "spawning" a streak is just an integer increment,
+// maximizing CPU cache hits and minimizing latency.
 struct FiberField {
     static let fiberCount = 96
     static let maxStreaksPerFiber = 8
