@@ -1,8 +1,7 @@
 import SwiftUI
 import MetalKit
 import simd
-import ImageIO
-import UniformTypeIdentifiers
+
 #if os(macOS)
 import AppKit
 #else

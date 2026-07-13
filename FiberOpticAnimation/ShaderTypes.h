@@ -68,4 +68,4 @@ typedef struct
     float         pad2;
 } StreakInstance;
 
-#endif /* ShaderTypes_h */
+#endif
